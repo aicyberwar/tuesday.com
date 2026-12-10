@@ -1,18 +1,95 @@
-import { Sparkles } from "lucide-react";
+import { useMemo } from "react";
+import { BoardTableView } from "./components/BoardTableView";
+import { KanbanView } from "./components/KanbanView";
+import { ScheduleView } from "./components/ScheduleView";
+import { WorkspaceHeader } from "./components/WorkspaceHeader";
+import { useBoard } from "./state/useBoard";
+import type { TaskActions } from "./types";
 
 export default function App() {
+  const board = useBoard();
+
+  const {
+    cycleStatus,
+    cyclePriority,
+    cycleOwner,
+    setDueDate,
+    updateTaskTitle,
+    deleteTask,
+  } = board;
+
+  const actions = useMemo<TaskActions>(
+    () => ({
+      onCycleStatus: cycleStatus,
+      onCyclePriority: cyclePriority,
+      onCycleOwner: cycleOwner,
+      onSetDueDate: setDueDate,
+      onUpdateTitle: updateTaskTitle,
+      onDeleteTask: deleteTask,
+    }),
+    [cycleStatus, cyclePriority, cycleOwner, setDueDate, updateTaskTitle, deleteTask]
+  );
+
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900">
-      <section className="max-w-lg w-full rounded-2xl border border-white/15 bg-white/10 p-8 shadow-2xl backdrop-blur">
-        <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/30 px-3 py-1 text-xs font-medium text-indigo-100">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          Fusion Starter Template
-        </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-white">Ready to Build</h1>
-        <p className="mt-2 text-sm text-slate-200">
-          Vite, React, TypeScript, Tailwind CSS, Biome, Vitest, Playwright QA + a11y, and GitHub Pages CI are pre-configured.
-        </p>
-      </section>
-    </main>
+    <div className="app-canvas">
+      <div className="px-4 pt-5 sm:px-6 lg:px-8">
+        <WorkspaceHeader
+          groups={board.board.groups}
+          search={board.filters.search}
+          onSearchChange={board.setSearch}
+          statusFilter={board.filters.statusFilter}
+          onStatusFilterChange={board.setStatusFilter}
+          groupFilter={board.filters.groupFilter}
+          onGroupFilterChange={board.setGroupFilter}
+          viewMode={board.viewMode}
+          onViewModeChange={board.setViewMode}
+          onResetDemo={board.resetDemo}
+          totalTaskCount={board.totalTaskCount}
+          visibleTaskCount={board.visibleTaskCount}
+        />
+      </div>
+
+      <main className="mx-auto w-full max-w-[1500px] px-4 pb-16 sm:px-6 lg:px-8">
+        {board.visibleTaskCount === 0 ? (
+          <p
+            data-testid="empty-state"
+            role="status"
+            className="tc-panel mb-4 px-4 py-3 text-sm text-slate-300"
+          >
+            No tasks match your search or filters. Try a different search term, status, or group.
+          </p>
+        ) : null}
+
+        {board.viewMode === "table" ? (
+          <BoardTableView
+            groups={board.groups}
+            rawGroups={board.board.groups}
+            removingTaskIds={board.removingTaskIds}
+            celebratingTaskId={board.celebratingTaskId}
+            actions={actions}
+            onToggleGroup={board.toggleGroup}
+            onRenameGroup={board.renameGroup}
+            onAddTask={board.addTask}
+            onAddGroup={board.addGroup}
+          />
+        ) : null}
+
+        {board.viewMode === "kanban" ? (
+          <KanbanView
+            groups={board.groups}
+            celebratingTaskId={board.celebratingTaskId}
+            actions={actions}
+          />
+        ) : null}
+
+        {board.viewMode === "schedule" ? (
+          <ScheduleView
+            groups={board.groups}
+            celebratingTaskId={board.celebratingTaskId}
+            actions={actions}
+          />
+        ) : null}
+      </main>
+    </div>
   );
 }
